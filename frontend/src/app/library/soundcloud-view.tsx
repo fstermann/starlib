@@ -294,14 +294,19 @@ export function SoundcloudView() {
     () => ({
       tracks: groupLikes.tracks as unknown as SCTrack[],
       loading: groupLikes.loading,
-      hasMore: false,
+      hasMore: groupLikes.hasMore,
       loaded: groupLikes.tracks.length,
       error: groupLikes.error,
       reload: () => {
         /* per-member cache lives in soundcloud lib; reload is a no-op v1. */
       },
     }),
-    [groupLikes.tracks, groupLikes.loading, groupLikes.error],
+    [
+      groupLikes.tracks,
+      groupLikes.loading,
+      groupLikes.hasMore,
+      groupLikes.error,
+    ],
   );
   const discoverReposts = useMemo(
     () => ({
@@ -911,6 +916,9 @@ export function SoundcloudView() {
             <LikesView
               tab={tab}
               activeLikes={activeLikes}
+              onLoadMoreLikes={
+                tab === "discover" ? groupLikes.loadMore : undefined
+              }
               activeReposts={activeReposts}
               activeTracks={activeTracks}
               newToday={newToday}
@@ -966,6 +974,7 @@ export function SoundcloudView() {
 interface LikesViewProps {
   tab: string;
   activeLikes: ReturnType<typeof useLikes>;
+  onLoadMoreLikes?: () => void;
   activeReposts: ReturnType<typeof useLikes> | null;
   activeTracks: ReturnType<typeof useLikes> | null;
   newToday: ReturnType<typeof useLikes>;
@@ -1023,6 +1032,7 @@ interface LikesViewProps {
 function LikesView({
   tab,
   activeLikes,
+  onLoadMoreLikes,
   activeReposts,
   activeTracks,
   newToday,
@@ -1513,6 +1523,11 @@ function LikesView({
             onOpenStation={onOpenStation}
             onOpenPlaylistPicks={onOpenPlaylistPicks}
             removeFromPlaylist={removeFromPlaylist}
+            onNearEnd={
+              nodeId === LIKES_NODE_ID && activeLikes.hasMore
+                ? onLoadMoreLikes
+                : undefined
+            }
           />
         )}
 
