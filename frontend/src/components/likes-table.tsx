@@ -97,6 +97,7 @@ import {
 } from "@/lib/soundcloud-cache";
 import { trackSourceHref } from "@/lib/track-breakdown";
 import { useKeyNotation } from "@/lib/use-key-notation";
+import { useLatestRef } from "@/lib/use-latest-ref";
 import { ROW_DENSITY_STYLES, useRowDensity } from "@/lib/use-row-density";
 import { cn } from "@/lib/utils";
 
@@ -1227,7 +1228,11 @@ interface LikesTableProps {
     playlistUrn: string;
     onRemoved: (trackUrn: string) => void;
   };
+  /** Called when the user scrolls to within a few rows of the list's end. */
+  onNearEnd?: () => void;
 }
+
+const NEAR_END_ROWS = 50;
 
 export function LikesTable({
   tracks,
@@ -1253,6 +1258,7 @@ export function LikesTable({
   showAddToPlaylist,
   dragToPlaylist,
   removeFromPlaylist,
+  onNearEnd,
 }: LikesTableProps) {
   const reorderEnabled = !!onReorderTracks;
   const { playQueue, currentTrack, reconcileUpcoming, enqueue, playNext } =
@@ -1608,6 +1614,16 @@ export function LikesTable({
     setExpandedId((prev) => (prev === id ? null : id));
   }
 
+  // Stable callback, so the table only reports real scroll movement.
+  const nearEndRef = useLatestRef({ onNearEnd, count: sortedTracks.length });
+  const handleVisibleRangeChange = useCallback(
+    ({ end }: { start: number; end: number }) => {
+      const { onNearEnd, count } = nearEndRef.current;
+      if (onNearEnd && end >= count - NEAR_END_ROWS) onNearEnd();
+    },
+    [nearEndRef],
+  );
+
   const someSelected = selectedIds.size > 0;
   const allSelected =
     sortedTracks.length > 0 &&
@@ -1621,6 +1637,7 @@ export function LikesTable({
       items={sortedTracks}
       columns={TRACK_TABLE_COLUMNS}
       estimateRowSize={estimateRowSize}
+      onVisibleRangeChange={handleVisibleRangeChange}
       getItemKey={(index, item) => item?.urn ?? `__idx_${index}`}
       sortBy={sortBy}
       sortOrder={sortOrder}
