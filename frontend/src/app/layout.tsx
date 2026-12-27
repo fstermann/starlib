@@ -21,6 +21,7 @@ import { LogInit } from "@/components/log-init";
 import { MatchingTracksProvider } from "@/components/matching-tracks/matching-tracks-provider";
 import { SetupGate } from "@/components/setup-gate";
 import { Sidebar } from "@/components/sidebar";
+import { SoundCloudRateLimitListener } from "@/components/soundcloud-rate-limit-listener";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { UpdateBanner } from "@/components/update-banner";
@@ -62,6 +63,7 @@ export default function RootLayout({
               gate is still waiting for /health. */}
           <Toaster />
           <BackendStatusListener />
+          <SoundCloudRateLimitListener />
           <TooltipProvider>
             <BackendGate>
               <NuqsAdapter>

@@ -4,6 +4,16 @@ import { test as base, type Page } from "@playwright/test";
  * Intercept backend API calls so tests run without a real backend.
  */
 async function mockBackendApi(page: Page) {
+  // Registered first so every spec's own SoundCloud routes win. Keeps
+  // unmocked SoundCloud calls offline: the real API answers them with 429s.
+  await page.route(/api\.soundcloud\.com/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ collection: [], next_href: null }),
+    }),
+  );
+
   // Setup status — report as configured so SetupGate doesn't redirect.
   await page.route("**/api/setup/status", (route) =>
     route.fulfill({

@@ -9,6 +9,7 @@ import createClient from "openapi-fetch";
 import type { components, paths } from "@/generated/soundcloud";
 
 import { ensureValidToken } from "./auth";
+import { scFetch } from "./soundcloud-rate-limit";
 
 export type SCTrack = components["schemas"]["Track"] & {
   /** Set by the weekly feed parser when the activity was a track-repost
@@ -40,7 +41,10 @@ export function parseSCTimestamp(value: string | undefined): number | null {
 }
 
 function createSCClient(token: string) {
-  const client = createClient<paths>({ baseUrl: "https://api.soundcloud.com" });
+  const client = createClient<paths>({
+    baseUrl: "https://api.soundcloud.com",
+    fetch: scFetch,
+  });
   client.use({
     onRequest({ request }) {
       request.headers.set("Authorization", `OAuth ${token}`);
@@ -265,7 +269,7 @@ export async function getUserLikedTracks(
 
 export async function fetchLikesPage(nextHref: string): Promise<SCTracks> {
   const token = await ensureValidToken();
-  const resp = await fetch(nextHref, {
+  const resp = await scFetch(nextHref, {
     headers: { Authorization: `OAuth ${token}` },
   });
   if (!resp.ok) throw new Error(`Failed to fetch likes page: ${resp.status}`);
@@ -276,7 +280,7 @@ export async function fetchLikesPage(nextHref: string): Promise<SCTracks> {
 // directly with the same response shape (Tracks).
 async function fetchRepostsUrl(url: string): Promise<SCTracks> {
   const token = await ensureValidToken();
-  const resp = await fetch(url, {
+  const resp = await scFetch(url, {
     headers: { Authorization: `OAuth ${token}` },
   });
   if (!resp.ok) throw new Error(`Failed to fetch reposts: ${resp.status}`);
@@ -358,7 +362,7 @@ export async function getUserTracks(
 
 export async function fetchTracksPage(nextHref: string): Promise<SCTracks> {
   const token = await ensureValidToken();
-  const resp = await fetch(nextHref, {
+  const resp = await scFetch(nextHref, {
     headers: { Authorization: `OAuth ${token}` },
   });
   if (!resp.ok) throw new Error(`Failed to fetch tracks page: ${resp.status}`);
@@ -382,7 +386,7 @@ export async function searchUsers(
   const url = new URL("https://api.soundcloud.com/users");
   url.searchParams.set("q", query);
   url.searchParams.set("limit", String(limit));
-  const resp = await fetch(url.toString(), {
+  const resp = await scFetch(url.toString(), {
     headers: { Authorization: `OAuth ${token}` },
   });
   if (!resp.ok) throw new Error(`User search failed: ${resp.status}`);
@@ -410,7 +414,7 @@ export async function getFeedTracksPage(
 
   if (nextHref) {
     const token = await ensureValidToken();
-    const resp = await fetch(nextHref, {
+    const resp = await scFetch(nextHref, {
       headers: { Authorization: `OAuth ${token}` },
     });
     if (!resp.ok) throw new Error(`Failed to fetch feed page: ${resp.status}`);
@@ -446,7 +450,7 @@ export async function getMyPlaylists(
 ): Promise<SCPlaylists> {
   if (nextHref) {
     const token = await ensureValidToken();
-    const resp = await fetch(nextHref, {
+    const resp = await scFetch(nextHref, {
       headers: { Authorization: `OAuth ${token}` },
     });
     if (!resp.ok)
@@ -476,7 +480,7 @@ export async function getUserPlaylists(
 ): Promise<SCPlaylists> {
   if (nextHref) {
     const token = await ensureValidToken();
-    const resp = await fetch(nextHref, {
+    const resp = await scFetch(nextHref, {
       headers: { Authorization: `OAuth ${token}` },
     });
     if (!resp.ok)
@@ -505,7 +509,7 @@ export async function getPlaylistTracks(
 ): Promise<SCTracks> {
   if (nextHref) {
     const token = await ensureValidToken();
-    const resp = await fetch(nextHref, {
+    const resp = await scFetch(nextHref, {
       headers: { Authorization: `OAuth ${token}` },
     });
     if (!resp.ok)
